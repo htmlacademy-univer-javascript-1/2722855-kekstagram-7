@@ -1,5 +1,7 @@
 // js/upload-form.js
 
+import { resetEffects } from './effects.js';
+
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = document.querySelector('.img-upload__input');
 const uploadOverlay = document.querySelector('.img-upload__overlay');
@@ -7,6 +9,37 @@ const uploadCancel = document.querySelector('.img-upload__cancel');
 const hashtagsInput = uploadForm.querySelector('.text__hashtags');
 const descriptionInput = uploadForm.querySelector('.text__description');
 const body = document.body;
+
+// --- МАСШТАБ ---
+const scaleInput = uploadForm.querySelector('.scale__control--value');
+const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
+const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
+const imgPreview = uploadForm.querySelector('.img-upload__preview img');
+
+const SCALE_STEP = 25;
+const SCALE_MIN = 25;
+const SCALE_MAX = 100;
+let currentScale = SCALE_MAX;
+
+const applyScale = (value) => {
+  currentScale = value;
+  scaleInput.value = `${currentScale}%`;
+  imgPreview.style.transform = `scale(${currentScale / 100})`;
+};
+
+scaleSmaller.addEventListener('click', () => {
+  if (currentScale > SCALE_MIN) {
+    applyScale(currentScale - SCALE_STEP);
+  }
+});
+
+scaleBigger.addEventListener('click', () => {
+  if (currentScale < SCALE_MAX) {
+    applyScale(currentScale + SCALE_STEP);
+  }
+});
+
+// --- ВАЛИДАЦИЯ ---
 
 const pristine = new Pristine(uploadForm, {
   classTo: 'img-upload__field-wrapper',
@@ -54,6 +87,8 @@ pristine.addValidator(
   'Комментарий не может быть длиннее 140 символов.'
 );
 
+// --- ОТКРЫТИЕ И ЗАКРЫТИЕ ---
+
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   body.classList.remove('modal-open');
@@ -62,6 +97,10 @@ const closeUploadForm = () => {
   uploadForm.reset();
   pristine.reset();
   uploadInput.value = '';
+
+  // Сброс масштаба и эффектов
+  applyScale(SCALE_MAX);
+  resetEffects();
 };
 
 // Используем function declaration, чтобы ESLint не ругался на hoisting
@@ -79,7 +118,13 @@ const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
   body.classList.add('modal-open');
   document.addEventListener('keydown', onDocumentKeydown);
+
+  // Устанавливаем начальный масштаб и сбрасываем эффекты при открытии
+  applyScale(SCALE_MAX);
+  resetEffects();
 };
+
+// --- ОБРАБОТЧИКИ ---
 
 uploadInput.addEventListener('change', () => {
   openUploadForm();
@@ -94,6 +139,8 @@ uploadForm.addEventListener('submit', (evt) => {
 
   const isValid = pristine.validate();
   if (isValid) {
-    // Отправка данных будет в следующем задании
+    // В будущем здесь будет отправка данных (fetch).
+    // Пока просто закрываем форму.
+    closeUploadForm();
   }
 });
