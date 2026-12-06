@@ -54,7 +54,6 @@ pristine.addValidator(
   'Комментарий не может быть длиннее 140 символов.'
 );
 
-// Сначала объявляем закрытие
 const closeUploadForm = () => {
   uploadOverlay.classList.add('hidden');
   body.classList.remove('modal-open');
@@ -65,8 +64,8 @@ const closeUploadForm = () => {
   uploadInput.value = '';
 };
 
-// Потом обработчик Esc
-const onDocumentKeydown = (evt) => {
+// Используем function declaration, чтобы ESLint не ругался на hoisting
+function onDocumentKeydown(evt) {
   if (evt.key === 'Escape') {
     if (document.activeElement === hashtagsInput || document.activeElement === descriptionInput) {
       return;
@@ -74,7 +73,7 @@ const onDocumentKeydown = (evt) => {
     evt.preventDefault();
     closeUploadForm();
   }
-};
+}
 
 const openUploadForm = () => {
   uploadOverlay.classList.remove('hidden');
