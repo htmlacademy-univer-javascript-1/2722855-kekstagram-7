@@ -133,6 +133,7 @@ main {
 }
 
 .img-filters--inactive {
+  visibility: hidden;
   opacity: 0;
 }
 
@@ -1394,4 +1395,37 @@ main {
 
 .hidden {
   display: none;
+}
+
+.error,
+.success {
+  z-index: 5;
+}
+
+.img-upload__field-wrapper--error {
+  margin: 6px auto 12px;
+  max-width: 450px;
+  color: #ffcb75;
+  text-align: center;
+  text-transform: none;
+}
+
+.data-error {
+  display: block;
+  margin: 15px auto;
+  padding: 14px 24px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffdf51;
+  color: #242424;
+  cursor: pointer;
+}
+
+.img-upload__submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.img-upload__preview img {
+  object-fit: contain;
 }
