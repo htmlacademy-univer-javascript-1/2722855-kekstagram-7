@@ -74,7 +74,7 @@ const updateEffect = (value) => {
   const effect = EFFECTS[currentEffect];
 
   if (currentEffect === 'none') {
-    imgPreview.style.filter = 'none';
+    imgPreview.style.filter = '';
     effectLevelInput.value = ''; // Сбрасываем значение
     return;
   }
@@ -129,7 +129,7 @@ const resetEffects = () => {
     step: EFFECTS.none.step,
     start: EFFECTS.none.max,
   });
-  imgPreview.style.filter = 'none';
+  imgPreview.style.filter = '';
   effectLevelInput.value = '';
 };
 

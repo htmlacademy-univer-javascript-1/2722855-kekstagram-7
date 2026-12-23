@@ -45,12 +45,10 @@ const renderPictures = (pictures) => {
     fragment.appendChild(createPicture(picture));
   });
 
-  // Очищаем контейнер перед отрисовкой (на всякий случай)
-  picturesContainer.innerHTML = '';
+  picturesContainer.querySelectorAll('.picture').forEach((item) => item.remove());
   picturesContainer.appendChild(fragment);
 
-  // Делегирование события клика
-  picturesContainer.addEventListener('click', onPictureClick);
 };
 
+picturesContainer.addEventListener('click', onPictureClick);
 export { renderPictures };

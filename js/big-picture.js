@@ -6,9 +6,7 @@ const likesCount = bigPicture.querySelector('.likes-count');
 const commentsCount = bigPicture.querySelector('.comments-count');
 const socialComments = bigPicture.querySelector('.social__comments');
 const socialCaption = bigPicture.querySelector('.social__caption');
-const commentCountBlock = bigPicture.querySelector('.social__comment-count');
 const shownCommentsCount = bigPicture.querySelector('.social__comment-shown-count');
-const totalCommentsCount = bigPicture.querySelector('.social__comment-total-count');
 const commentsLoader = bigPicture.querySelector('.comments-loader');
 const closeButton = bigPicture.querySelector('.big-picture__cancel');
 const body = document.body;
@@ -18,35 +16,15 @@ const COMMENTS_PORTION = 5;
 let currentComments = [];
 let shownComments = 0;
 
-const COMMENT_TEMPLATE = `
-  <li class="social__comment">
-    <img
-        class="social__picture"
-        src="{{avatar}}"
-        alt="{{name}}"
-        width="35" height="35">
-    <p class="social__text">{{message}}</p>
-  </li>
-`;
+const commentTemplate = socialComments.querySelector('.social__comment');
 
 const createComment = ({ avatar, message, name }) => {
-  const template = document.createElement('template');
-  template.innerHTML = COMMENT_TEMPLATE
-    .replace('{{avatar}}', avatar)
-    .replace('{{name}}', name)
-    .replace('{{message}}', message)
-    .trim();
-
-  return template.content.firstElementChild;
-};
-
-const updateShownCount = () => {
-  if (shownCommentsCount) {
-    shownCommentsCount.textContent = shownComments;
-  }
-  if (totalCommentsCount) {
-    totalCommentsCount.textContent = currentComments.length;
-  }
+  const comment = commentTemplate.cloneNode(true);
+  const image = comment.querySelector('.social__picture');
+  image.src = avatar;
+  image.alt = name;
+  comment.querySelector('.social__text').textContent = message;
+  return comment;
 };
 
 const renderNextComments = () => {
@@ -60,7 +38,7 @@ const renderNextComments = () => {
   socialComments.appendChild(fragment);
   shownComments += next.length;
 
-  updateShownCount();
+  shownCommentsCount.textContent = shownComments;
 
   // Если показали всё — прячем кнопку «Загрузить ещё»
   if (shownComments >= currentComments.length) {
@@ -90,7 +68,6 @@ const closeBigPicture = () => {
   bigPicture.classList.add('hidden');
   body.classList.remove('modal-open');
   document.removeEventListener('keydown', onEscapeKeyDown);
-  commentsLoader.removeEventListener('click', renderNextComments);
 };
 
 function onEscapeKeyDown(evt) {
@@ -103,21 +80,15 @@ function onEscapeKeyDown(evt) {
 const openBigPicture = (picture) => {
   fillBigPicture(picture);
 
-  // Показываем счётчик и кнопку загрузки
-  commentCountBlock.classList.remove('hidden');
-  commentsLoader.classList.remove('hidden');
-
   bigPicture.classList.remove('hidden');
   body.classList.add('modal-open');
 
   document.addEventListener('keydown', onEscapeKeyDown);
 
-  // Чтобы избежать дублирования обработчиков при повторном открытии
-  closeButton.removeEventListener('click', closeBigPicture);
-  closeButton.addEventListener('click', closeBigPicture);
-
-  commentsLoader.removeEventListener('click', renderNextComments);
-  commentsLoader.addEventListener('click', renderNextComments);
+  closeButton.focus();
 };
+
+closeButton.addEventListener('click', closeBigPicture);
+commentsLoader.addEventListener('click', renderNextComments);
 
 export { openBigPicture };
