@@ -1,7 +1,3 @@
-// util.js
+const isEscapeKey = (evt) => evt.key === 'Escape' && !evt.repeat;
 
-const getRandomInteger = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
-
-const getRandomArrayElement = (array) => array[getRandomInteger(0, array.length - 1)];
-
-export { getRandomInteger, getRandomArrayElement };
+export { isEscapeKey };

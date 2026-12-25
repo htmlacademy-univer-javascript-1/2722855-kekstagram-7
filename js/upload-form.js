@@ -1,6 +1,14 @@
-// js/upload-form.js
-
+import { sendPicture } from './api.js';
+import { isEscapeKey } from './util.js';
 import { resetEffects } from './effects.js';
+
+const SCALE_STEP = 25;
+const SCALE_MIN = 25;
+const SCALE_MAX = 100;
+const MAX_TAGS = 5;
+const MAX_DESCRIPTION_LENGTH = 140;
+const TAG_PATTERN = /^#[\p{L}\p{Nd}]{1,19}$/u;
+const IMAGE_TYPE = /^image\/(jpeg|png|webp|gif)$/;
 
 const uploadForm = document.querySelector('.img-upload__form');
 const uploadInput = document.querySelector('.img-upload__input');
@@ -16,28 +24,25 @@ const scaleSmaller = uploadForm.querySelector('.scale__control--smaller');
 const scaleBigger = uploadForm.querySelector('.scale__control--bigger');
 const imgPreview = uploadForm.querySelector('.img-upload__preview img');
 
-const SCALE_STEP = 25;
-const SCALE_MIN = 25;
-const SCALE_MAX = 100;
 let currentScale = SCALE_MAX;
 
 const applyScale = (value) => {
   currentScale = value;
   scaleInput.value = `${currentScale}%`;
-  imgPreview.style.transform = `scale(${currentScale / 100})`;
+  imgPreview.style.transform = `scale(${currentScale / SCALE_MAX})`;
 };
 
-scaleSmaller.addEventListener('click', () => {
+const onScaleSmallerClick = () => {
   if (currentScale > SCALE_MIN) {
     applyScale(currentScale - SCALE_STEP);
   }
-});
+};
 
-scaleBigger.addEventListener('click', () => {
+const onScaleBiggerClick = () => {
   if (currentScale < SCALE_MAX) {
     applyScale(currentScale + SCALE_STEP);
   }
-});
+};
 
 // --- ВАЛИДАЦИЯ ---
 
@@ -48,15 +53,14 @@ const pristine = new Pristine(uploadForm, {
 });
 
 const parseTags = (value) => value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-const tagPattern = /^#[\p{L}\p{Nd}]{1,19}$/u;
-pristine.addValidator(hashtagsInput, (value) => parseTags(value).every((tag) => tagPattern.test(tag)),
+pristine.addValidator(hashtagsInput, (value) => parseTags(value).every((tag) => TAG_PATTERN.test(tag)),
   'После # укажите от 1 до 19 букв или цифр. Разделяйте теги пробелами.');
-pristine.addValidator(hashtagsInput, (value) => parseTags(value).length <= 5, 'Можно добавить до пяти хэштегов.');
+pristine.addValidator(hashtagsInput, (value) => parseTags(value).length <= MAX_TAGS, 'Можно добавить до пяти хэштегов.');
 pristine.addValidator(hashtagsInput, (value) => {
   const tags = parseTags(value);
   return new Set(tags).size === tags.length;
 }, 'Хэштеги не должны повторяться.');
-pristine.addValidator(descriptionInput, (value) => value.length <= 140, 'Комментарий не может быть длиннее 140 символов.');
+pristine.addValidator(descriptionInput, (value) => value.length <= MAX_DESCRIPTION_LENGTH, 'Комментарий не может быть длиннее 140 символов.');
 
 const submit = uploadForm.querySelector('.img-upload__submit');
 const previews = uploadForm.querySelectorAll('.effects__preview');
@@ -85,18 +89,21 @@ const closeUploadForm = () => {
 };
 
 function onDocumentKeydown(evt) {
-  if (evt.key === 'Escape' && evt.target !== hashtagsInput && evt.target !== descriptionInput) {
+  if (isEscapeKey(evt) && document.activeElement !== hashtagsInput && document.activeElement !== descriptionInput) {
     closeUploadForm();
   }
 }
 
 const showMessage = (type) => {
+  // Пока видна ошибка, Escape обрабатывает только окно сообщения.
+  document.removeEventListener('keydown', onDocumentKeydown);
   const message = document.querySelector(`#${type}`).content.firstElementChild.cloneNode(true);
   const button = message.querySelector('button');
   const closeMessage = () => {
     message.remove();
-    document.removeEventListener('keydown', onMessageKeydown, true);
+    document.removeEventListener('keydown', onMessageKeydown);
     if (type === 'error') {
+      document.addEventListener('keydown', onDocumentKeydown);
       submit.focus();
     } else {
       body.classList.remove('modal-open');
@@ -105,30 +112,32 @@ const showMessage = (type) => {
   };
 
   function onMessageKeydown(evt) {
-    if (evt.key === 'Escape') {
-      evt.stopPropagation();
+    if (isEscapeKey(evt)) {
+      evt.preventDefault();
       closeMessage();
     }
   }
 
-  button.addEventListener('click', closeMessage);
-  message.addEventListener('click', (evt) => {
+  const onMessageButtonClick = () => closeMessage();
+  button.addEventListener('click', onMessageButtonClick);
+  const onMessageClick = (evt) => {
     if (evt.target === message) {
       closeMessage();
     }
-  });
-  document.addEventListener('keydown', onMessageKeydown, true);
+  };
+  message.addEventListener('click', onMessageClick);
+  document.addEventListener('keydown', onMessageKeydown);
   body.append(message);
   body.classList.add('modal-open');
   button.focus();
 };
 
-uploadInput.addEventListener('change', () => {
+const onUploadInputChange = () => {
   const file = uploadInput.files[0];
   if (!file) {
     return;
   }
-  if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
+  if (!IMAGE_TYPE.test(file.type)) {
     uploadInput.value = '';
     uploadInput.setCustomValidity('Выберите изображение JPEG, PNG, WebP или GIF.');
     uploadInput.reportValidity();
@@ -146,11 +155,11 @@ uploadInput.addEventListener('change', () => {
   body.classList.add('modal-open');
   document.addEventListener('keydown', onDocumentKeydown);
   uploadCancel.focus();
-});
+};
 
-uploadCancel.addEventListener('click', closeUploadForm);
+const onUploadCancelClick = () => closeUploadForm();
 
-uploadForm.addEventListener('submit', async (evt) => {
+const onUploadFormSubmit = async (evt) => {
   evt.preventDefault();
   if (submit.disabled || !pristine.validate()) {
     return;
@@ -159,14 +168,7 @@ uploadForm.addEventListener('submit', async (evt) => {
   controller = new AbortController();
   const { signal } = controller;
   try {
-    const response = await fetch(uploadForm.action, {
-      method: 'POST',
-      body: new FormData(uploadForm),
-      signal,
-    });
-    if (!response.ok) {
-      throw new Error();
-    }
+    await sendPicture(new FormData(uploadForm), signal);
   } catch (error) {
     if (!signal.aborted) {
       controller = null;
@@ -178,4 +180,10 @@ uploadForm.addEventListener('submit', async (evt) => {
   controller = null;
   closeUploadForm();
   showMessage('success');
-});
+};
+
+scaleSmaller.addEventListener('click', onScaleSmallerClick);
+scaleBigger.addEventListener('click', onScaleBiggerClick);
+uploadInput.addEventListener('change', onUploadInputChange);
+uploadForm.addEventListener('submit', onUploadFormSubmit);
+uploadCancel.addEventListener('click', onUploadCancelClick);
