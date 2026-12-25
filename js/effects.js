@@ -1,12 +1,3 @@
-// js/effects.js
-
-const effectLevelSlider = document.querySelector('.effect-level__slider');
-const effectLevelInput = document.querySelector('.effect-level__value');
-const effectLevelContainer = document.querySelector('.img-upload__effect-level');
-const imgPreview = document.querySelector('.img-upload__preview img');
-const effectsRadios = document.querySelectorAll('.effects__radio');
-
-// Настройки для каждого эффекта
 const EFFECTS = {
   none: {
     min: 0,
@@ -52,6 +43,12 @@ const EFFECTS = {
   },
 };
 
+const effectLevelSlider = document.querySelector('.effect-level__slider');
+const effectLevelInput = document.querySelector('.effect-level__value');
+const effectLevelContainer = document.querySelector('.img-upload__effect-level');
+const imgPreview = document.querySelector('.img-upload__preview img');
+const effectsRadios = document.querySelectorAll('.effects__radio');
+
 let currentEffect = 'none';
 
 // Инициализация слайдера
@@ -83,54 +80,28 @@ const updateEffect = (value) => {
   effectLevelInput.value = value;
 };
 
-// Обработчик переключения эффектов
-effectsRadios.forEach((radio) => {
-  radio.addEventListener('change', (evt) => {
-    currentEffect = evt.target.value;
-    const effect = EFFECTS[currentEffect];
-
-    // Скрываем слайдер для "Оригинала"
-    if (currentEffect === 'none') {
-      effectLevelContainer.classList.add('hidden');
-    } else {
-      effectLevelContainer.classList.remove('hidden');
-    }
-
-    // Обновляем настройки слайдера
-    effectLevelSlider.noUiSlider.updateOptions({
-      range: {
-        min: effect.min,
-        max: effect.max,
-      },
-      step: effect.step,
-      start: effect.max, // Сбрасываем на начальное (максимальное) значение
-    });
-
-    // Применяем эффект с начальным значением
-    updateEffect(effect.max);
-  });
-});
-
-// Обработчик движения слайдера
-effectLevelSlider.noUiSlider.on('update', (values) => {
-  updateEffect(values[0]);
-});
-
-// Функция для сброса эффектов при закрытии формы
-const resetEffects = () => {
-  currentEffect = 'none';
-  document.querySelector('#effect-none').checked = true;
-  effectLevelContainer.classList.add('hidden');
+const setEffect = (name) => {
+  currentEffect = name;
+  const { min, max, step } = EFFECTS[name];
+  effectLevelContainer.classList.toggle('hidden', name === 'none');
   effectLevelSlider.noUiSlider.updateOptions({
-    range: {
-      min: EFFECTS.none.min,
-      max: EFFECTS.none.max,
-    },
-    step: EFFECTS.none.step,
-    start: EFFECTS.none.max,
+    range: { min, max },
+    step,
+    start: max,
   });
-  imgPreview.style.filter = '';
-  effectLevelInput.value = '';
+};
+
+const onEffectChange = (evt) => setEffect(evt.target.value);
+const onSliderUpdate = ([value]) => updateEffect(value);
+
+effectsRadios.forEach((radio) => {
+  radio.addEventListener('change', onEffectChange);
+});
+effectLevelSlider.noUiSlider.on('update', onSliderUpdate);
+
+const resetEffects = () => {
+  document.querySelector('#effect-none').checked = true;
+  setEffect('none');
 };
 
 export { resetEffects };
